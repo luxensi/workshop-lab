@@ -29,7 +29,7 @@ services:
       retries: 30
 
   postgresql:
-    image: skotinka/workshop-postgres:1.0
+    image: luxensi/workshop-postgres:1.0
     environment:
       POSTGRES_DB: prints
       POSTGRES_USER: student

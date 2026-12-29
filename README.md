@@ -19,7 +19,7 @@ docker compose ps
 
 В [index.php](www/index.php) PHP получает список моделей и задания, а затем подставляет название по номеру модели. Так в одной строке видны данные из обеих баз.
 
-Для PostgreSQL я взял образ `postgres:17-alpine` и добавил [SQL-файл](postgres/jobs.sql), который создаёт таблицу при первом запуске. В [Compose](docker-compose.yml) указал [свой образ на Docker Hub](https://hub.docker.com/r/skotinka/workshop-postgres). Его также можно собрать из исходников командой `docker build -t skotinka/workshop-postgres:1.0 ./postgres`.
+Для PostgreSQL я взял образ `postgres:17-alpine` и добавил [SQL-файл](postgres/jobs.sql), который создаёт таблицу при первом запуске. В [Compose](docker-compose.yml) указал [свой образ на Docker Hub](https://hub.docker.com/r/luxensi/workshop-postgres). Его также можно собрать из исходников командой `docker build -t luxensi/workshop-postgres:1.0 ./postgres`.
 
 ## Проверка
 
