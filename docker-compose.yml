@@ -1,42 +1,57 @@
-version: "2"
 services:
-    www:
-        build: .
-        ports: 
-            - "8001:80"
-        volumes:
-            - ./www:/var/www/html/
-        links:
-            - db
-        networks:
-            - default
-        depends_on:
-            - db
-    db:
-        image: mysql:5.7.13
-        ports: 
-            - "3306:3306"
-        environment:
-            MYSQL_DATABASE: myDb
-            MYSQL_USER: user
-            MYSQL_PASSWORD: test
-            MYSQL_ROOT_PASSWORD: test
-        volumes:
-            - ./dump:/docker-entrypoint-initdb.d
-            - persistent:/var/lib/mysql
-        networks:
-            - default
-    phpmyadmin:
-        image: phpmyadmin
-        links: 
-            - db:db
-        ports:
-            - 8000:80
-        environment:
-            MYSQL_USER: user
-            MYSQL_PASSWORD: test
-            MYSQL_ROOT_PASSWORD: test
+  www:
+    build: .
+    ports:
+      - "127.0.0.1:8011:80"
+    environment:
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-mysql-demo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pg-demo}
+    depends_on:
+      db:
+        condition: service_healthy
+      postgresql:
+        condition: service_healthy
 
-            
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: workshop
+      MYSQL_USER: student
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-mysql-demo}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./dump:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u student workshop -e 'SELECT id FROM models LIMIT 1'"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+
+  postgresql:
+    image: skotinka/workshop-postgres:1.0
+    environment:
+      POSTGRES_DB: prints
+      POSTGRES_USER: student
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pg-demo}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=$$POSTGRES_PASSWORD psql -h 127.0.0.1 -U student -d prints -c 'SELECT id FROM jobs LIMIT 1'"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+
+  phpmyadmin:
+    image: phpmyadmin:5-apache
+    ports:
+      - "127.0.0.1:8010:80"
+    environment:
+      PMA_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
-    persistent:
+  mysql-data:
+  pg-data:
