@@ -1,0 +1,25 @@
+name: Проверка журнала печати
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build --wait --wait-timeout 180
+      - run: |
+          docker compose ps
+          docker compose exec -T www php -l /var/www/html/index.php
+          curl --retry 8 --retry-connrefused -fsS http://127.0.0.1:8010/ -o /tmp/admin.html
+          grep -qi phpmyadmin /tmp/admin.html
+          page() { curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8011/; }
+          page > /tmp/jobs.html
+          grep -F 'Держатель катушки' /tmp/jobs.html
+          grep -F '195 г' /tmp/jobs.html
+          grep -F '6 ч 00 мин' /tmp/jobs.html
+          docker compose exec -T postgresql psql -U student -d prints -c 'UPDATE jobs SET grams=52 WHERE id=1'
+          page | grep -F '205 г'
+      - if: always()
+        run: docker compose down -v
